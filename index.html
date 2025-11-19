@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Chaitanya's AI Agent</title>
+    
+    <!-- Google Fonts: Roboto -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Tesseract JS for Image OCR -->
+    <script src='https://unpkg.com/tesseract.js@v2.1.0/dist/tesseract.min.js'></script>
+
+    <style>
+        :root {
+            --primary: #FFD700; /* Yellow */
+            --bg: #000000; /* Black */
+            --card: #1E1E1E; /* Dark Grey */
+            --text: #ffffff;
+            --radius: 12px;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            min-height: 100vh;
+            align-items: center;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 550px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        /* Responsive Header */
+        h1 {
+            text-align: center;
+            color: var(--primary);
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 10px;
+            font-size: clamp(1.5rem, 5vw, 2rem);
+        }
+
+        /* --- Input Area --- */
+        .input-box {
+            background-color: var(--card);
+            border: 1px solid #333;
+            border-radius: var(--radius);
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+        }
+
+        textarea {
+            width: 100%;
+            height: 100px;
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 1.2rem;
+            font-family: 'Roboto', sans-serif;
+            resize: none;
+            outline: none;
+            line-height: 1.5;
+        }
+
+        .tools {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 15px;
+            border-top: 1px solid #333;
+            padding-top: 15px;
+        }
+
+        .tool-btn {
+            background: transparent;
+            border: 1px solid #444;
+            color: var(--primary);
+            padding: 10px 20px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: 0.2s;
+        }
+
+        .tool-btn:hover {
+            border-color: var(--primary);
+            background: rgba(255, 215, 0, 0.1);
+        }
+
+        /* Red pulse when recording */
+        .recording {
+            background-color: #d32f2f !important;
+            color: white !important;
+            border-color: #d32f2f !important;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(211, 47, 47, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(211, 47, 47, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(211, 47, 47, 0); }
+        }
+
+        input[type="file"] { display: none; }
+
+        /* --- Controls --- */
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .select-wrapper { position: relative; }
+
+        select {
+            width: 100%;
+            padding: 18px;
+            background-color: var(--primary);
+            color: black;
+            border: none;
+            border-radius: var(--radius);
+            font-size: 1rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            cursor: pointer;
+            appearance: none;
+            text-align: center;
+            outline: none;
+        }
+
+        .arrow {
+            position: absolute;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: black;
+            pointer-events: none;
+        }
+
+        .btn-go {
+            width: 100%;
+            padding: 18px;
+            background-color: transparent;
+            color: var(--primary);
+            border: 2px solid var(--primary);
+            border-radius: var(--radius);
+            font-size: 1rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-go:hover {
+            background-color: var(--primary);
+            color: black;
+        }
+
+        /* --- Output --- */
+        .result-card {
+            background-color: var(--card);
+            border-left: 8px solid var(--primary);
+            border-radius: var(--radius);
+            padding: 25px;
+            margin-top: 10px;
+            display: none;
+            animation: slideUp 0.5s ease;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .welcome-msg {
+            color: #888;
+            font-size: 0.9rem;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-bottom: 1px solid #333;
+            padding-bottom: 10px;
+        }
+
+        .welcome-msg b { color: var(--primary); }
+
+        .final-text {
+            font-size: 1.4rem;
+            line-height: 1.6;
+            margin-bottom: 25px;
+        }
+
+        .audio-btn {
+            background: var(--primary);
+            color: black;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 50px;
+            font-weight: bold;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1rem;
+            transition: transform 0.1s;
+        }
+
+        .audio-btn:active { transform: scale(0.95); }
+
+        .status-text {
+            text-align: center;
+            color: #666;
+            height: 20px;
+            font-size: 0.9rem;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+<div class="app-container">
+    <h1>Agent Translator</h1>
+
+    <!-- 1. Input Section -->
+    <div class="input-box">
+        <textarea id="textInput" placeholder="Type, upload an image, or click Mic to speak..."></textarea>
+        
+        <div class="tools">
+            <!-- Image Upload -->
+            <label class="tool-btn">
+                <i class="fa-solid fa-camera"></i> <span>Scan Img</span>
+                <input type="file" id="imgFile" accept="image/*">
+            </label>
+
+            <!-- Mic Toggle -->
+            <button class="tool-btn" id="micBtn">
+                <i class="fa-solid fa-microphone"></i> <span id="micLabel">Speak</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="status-text" id="status"></div>
+
+    <!-- 2. Controls -->
+    <div class="controls">
+        <div class="select-wrapper">
+            <select id="langSelect">
+                <option value="" disabled selected>SELECT LANGUAGE</option>
+                <option disabled>--- Indian Languages ---</option>
+                <option value="hi">Hindi (हिंदी)</option>
+                <option value="te">Telugu (తెలుగు)</option>
+                <option value="ta">Tamil (தமிழ்)</option>
+                <option value="kn">Kannada (ಕನ್ನಡ)</option>
+                <option value="ml">Malayalam (മലയാളം)</option>
+                <option value="bn">Bengali (বাংলা)</option>
+                <option value="gu">Gujarati (ગુજરાતી)</option>
+                <option value="mr">Marathi (मराठी)</option>
+                <option disabled>--- Global Languages ---</option>
+                <option value="es">Spanish</option>
+                <option value="fr">French</option>
+                <option value="de">German</option>
+                <option value="ja">Japanese</option>
+                <option value="ru">Russian</option>
+                <option value="ar">Arabic</option>
+                <option value="zh-CN">Chinese</option>
+            </select>
+            <i class="fa-solid fa-chevron-down arrow"></i>
+        </div>
+
+        <button class="btn-go" id="goBtn">Generate Translation</button>
+    </div>
+
+    <!-- 3. Output -->
+    <div class="result-card" id="outputCard">
+        <div class="welcome-msg">
+            Welcome to <b>Chaitanya's Agent</b>, your result is:
+        </div>
+        
+        <div class="final-text" id="outputText"></div>
+        
+        <!-- Hidden Audio Player for Google Stream -->
+        <audio id="audioStream" style="display:none;"></audio>
+        
+        <button class="audio-btn" id="playAudioBtn">
+            <i class="fa-solid fa-volume-high"></i> Play Audio
+        </button>
+    </div>
+
+</div>
+
+<script>
+    // Elements
+    const textInput = document.getElementById('textInput');
+    const imgFile = document.getElementById('imgFile');
+    const micBtn = document.getElementById('micBtn');
+    const micLabel = document.getElementById('micLabel');
+    const goBtn = document.getElementById('goBtn');
+    const langSelect = document.getElementById('langSelect');
+    const outputCard = document.getElementById('outputCard');
+    const outputText = document.getElementById('outputText');
+    const status = document.getElementById('status');
+    const audioStream = document.getElementById('audioStream');
+    const playAudioBtn = document.getElementById('playAudioBtn');
+
+    // --- 1. MICROPHONE LOGIC (Toggle & HTTPS Check) ---
+    let recognition;
+    let isRecording = false;
+
+    if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        recognition = new SpeechRecognition();
+        recognition.lang = 'en-US'; 
+        recognition.continuous = true; 
+        recognition.interimResults = true;
+
+        recognition.onstart = () => {
+            isRecording = true;
+            micBtn.classList.add('recording');
+            micLabel.innerText = "Stop";
+            status.innerText = "Listening...";
+        };
+
+        recognition.onend = () => {
+            isRecording = false;
+            micBtn.classList.remove('recording');
+            micLabel.innerText = "Speak";
+            status.innerText = "";
+        };
+
+        recognition.onresult = (event) => {
+            let finalTrans = '';
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+                finalTrans += event.results[i][0].transcript;
+            }
+            textInput.value = finalTrans;
+        };
+
+        recognition.onerror = (event) => {
+            console.error("Mic Error:", event.error);
+            isRecording = false;
+            micBtn.classList.remove('recording');
+            micLabel.innerText = "Speak";
+            status.innerText = "Mic Error";
+        };
+    } else {
+        micBtn.style.display = 'none'; // Hide if not supported
+    }
+
+    micBtn.addEventListener('click', () => {
+        if (!recognition) {
+            alert("Your browser does not support Speech Recognition.");
+            return;
+        }
+        if (isRecording) {
+            recognition.stop();
+        } else {
+            recognition.start();
+        }
+    });
+
+    // --- 2. IMAGE OCR LOGIC ---
+    imgFile.addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            status.innerText = "Scanning Image...";
+            try {
+                const { data: { text } } = await Tesseract.recognize(file, 'eng');
+                textInput.value = text;
+                status.innerText = "Text Extracted.";
+                setTimeout(() => status.innerText = "", 2000);
+            } catch (err) {
+                status.innerText = "Error reading image.";
+            }
+        }
+    });
+
+    // --- 3. TRANSLATION LOGIC ---
+    goBtn.addEventListener('click', async () => {
+        const text = textInput.value.trim();
+        const target = langSelect.value;
+
+        if (!text) return alert("Please enter text first.");
+        if (!target) return alert("Please select a language.");
+
+        status.innerText = "Agent Chaitanya is translating...";
+        outputCard.style.display = 'none';
+
+        try {
+            // Free API Call
+            const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=en|${target}`;
+            const res = await fetch(url);
+            const data = await res.json();
+
+            if (data.responseData) {
+                outputText.innerText = data.responseData.translatedText;
+                outputCard.style.display = 'block';
+                status.innerText = "";
+            } else {
+                throw new Error("API Error");
+            }
+        } catch (err) {
+            console.error(err);
+            status.innerText = "Translation Failed.";
+        }
+    });
+
+    // --- 4. GOOGLE AUDIO STREAM LOGIC ---
+    playAudioBtn.addEventListener('click', () => {
+        const text = outputText.innerText;
+        const lang = langSelect.value;
+
+        if (!text) return;
+
+        playAudioBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Loading...';
+
+        // Direct Google TTS Stream (Works for all languages including Indian)
+        const googleAudioUrl = `https://translate.google.com/translate_tts?ie=UTF-8&tl=${lang}&client=tw-ob&q=${encodeURIComponent(text)}`;
+        
+        audioStream.src = googleAudioUrl;
+        
+        audioStream.play()
+            .then(() => {
+                playAudioBtn.innerHTML = '<i class="fa-solid fa-volume-high"></i> Playing...';
+            })
+            .catch(err => {
+                console.error("Audio Playback Error:", err);
+                alert("Audio Error: Check internet connection.");
+                playAudioBtn.innerHTML = '<i class="fa-solid fa-volume-high"></i> Play Audio';
+            });
+
+        audioStream.onended = () => {
+            playAudioBtn.innerHTML = '<i class="fa-solid fa-volume-high"></i> Play Audio';
+        };
+    });
+</script>
+
+</body>
+</html>
